@@ -221,13 +221,13 @@ const FCM_SERVER_KEY = 'AAAASSNttSQ:APA91bHvSEgGCYDTAJiQTiBCD0O9haqYK5BmHAHalmw-
 //    Where to find: OneSignal Dashboard → Your App → Settings → Keys & IDs
 //    Must match the App ID initialized in Android app (ApplicationClass.java)
 //    Current App: Deep's Org App
-const ONESIGNAL_APP_ID = '32163764-747f-40f1-b39c-48f138f76e2f';
+const ONESIGNAL_APP_ID = 'c8f0d6e0-2d43-4411-83c9-050fd97e5e6f';
 
 // 📌 ONESIGNAL_REST_API_KEY
 //    Where to find: OneSignal Dashboard → Settings → Keys & IDs → REST API Key
 //    ⚠️  Keep this secret — anyone with this key can send notifications to all users
 //    ⚠️  Never commit this to GitHub or share publicly
-const ONESIGNAL_REST_API_KEY = 'os_v2_app_gildozdup5apdm44jdytr53of4rmg4fd4hle6gu6umu4cahiqo4fmyo4c3tz6kkq5pju3no54i7sdbny6wr3aljq5b6dyqdc47dkkeq';
+const ONESIGNAL_REST_API_KEY = 'os_v2_app_zdynnybnincbda6jauh5s7s6n7jaf66tsvgu6g4fnt3oheqwunvvgal2a6p3i2iqjcabvrzdq52sdk56cb7vrd5w52enmzaqe4p766q';
 
 // 📌 ONESIGNAL_API_URL
 //    The OneSignal REST API endpoint for sending push notifications

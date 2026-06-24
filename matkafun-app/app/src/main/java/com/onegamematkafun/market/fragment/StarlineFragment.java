@@ -84,6 +84,9 @@ public class StarlineFragment extends Fragment {
     }
 
     public static void confRecycler(Context context) {
+        if (recSL == null) {
+            return;
+        }
         SLListAdapter = new SLListAdapter(context, starlineGameList, (starlineGame, itemView) -> {
             if (!starlineGame.isPlay()){
                 ObjectAnimator

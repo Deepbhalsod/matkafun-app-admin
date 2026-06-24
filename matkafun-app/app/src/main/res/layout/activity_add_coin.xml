@@ -120,6 +120,18 @@
                         android:layout_marginTop="10dp">
 
                         <Button
+                            android:id="@+id/btn100"
+                            android:layout_width="0dp"
+                            android:layout_height="50dp"
+                            android:layout_margin="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/rounded_button"
+                            android:text="₹100"
+                            android:textColor="@android:color/white"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <Button
                             android:id="@+id/btn300"
                             android:layout_width="0dp"
                             android:layout_height="50dp"
@@ -142,6 +154,15 @@
                             android:textColor="@android:color/white"
                             android:layout_margin="6dp"
                             android:background="@drawable/rounded_button" />
+                    </LinearLayout>
+
+                    <!-- Second Row of Buttons -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center"
+                        android:layout_marginTop="10dp">
 
                         <Button
                             android:id="@+id/btn1000"
@@ -154,15 +175,6 @@
                             android:textColor="@android:color/white"
                             android:layout_margin="6dp"
                             android:background="@drawable/rounded_button" />
-                    </LinearLayout>
-
-                    <!-- Second Row of Buttons -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center"
-                        android:layout_marginTop="10dp">
 
                         <Button
                             android:id="@+id/btn2000"
@@ -171,7 +183,7 @@
                             android:layout_weight="1"
                             android:text="₹2000"
                             android:textStyle="bold"
-                            android:textSize="15sp"
+                            android:textSize="14sp"
                             android:textColor="@android:color/white"
                             android:layout_margin="6dp"
                             android:background="@drawable/rounded_button" />
@@ -182,18 +194,6 @@
                             android:layout_height="50dp"
                             android:layout_weight="1"
                             android:text="₹5000"
-                            android:textStyle="bold"
-                            android:textSize="14sp"
-                            android:textColor="@android:color/white"
-                            android:layout_margin="6dp"
-                            android:background="@drawable/rounded_button" />
-
-                        <Button
-                            android:id="@+id/btn10000"
-                            android:layout_width="0dp"
-                            android:layout_height="50dp"
-                            android:layout_weight="1"
-                            android:text="₹10000"
                             android:textStyle="bold"
                             android:textSize="14sp"
                             android:textColor="@android:color/white"
