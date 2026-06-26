@@ -28,6 +28,8 @@ public class ApiUrls {
     public static final String for_pass_verify = "forgot_password_verify";
     public static final String upgrade_phnpay = "update_phonepe";
     public static final String add_coin = "add_fund";
+    public static final String initiate_rupayex_payment = "initiate_rupayex_payment";
+    public static final String check_rupayex_payment_status = "check_rupayex_payment_status";
     public static final String wthdraw = "withdraw";
     public static final String upgrade_bnk_info = "update_bank_details";
     public static final String upgrade_gpay = "update_gpay";

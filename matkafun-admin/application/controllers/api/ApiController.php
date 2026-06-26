@@ -350,6 +350,286 @@ class ApiController extends CI_Controller
         
     }
 
+    // Rupayex payment initiation
+    public function initiate_rupayex_payment()
+    {
+        $getHeaders = apache_request_headers();
+        if (!isset($getHeaders['token']) || empty($getHeaders['token'])) {
+            return $this->withoutdata_res('Please select token', 505);
+        }
+
+        if (!isset($_REQUEST['points']) || empty($_REQUEST['points'])) {
+            return $this->withoutdata_res('Please select points', 400);
+        }
+
+        $token = $getHeaders['token'];
+        $points = intval($_REQUEST['points']);
+
+        if ($points <= 0) {
+            return $this->withoutdata_res('Invalid points amount', 400);
+        }
+
+        $whr_arr  = [
+            'conditions' => ['token' => $token]
+        ];
+        $user  = $this->UsersModel->first($whr_arr);
+        if (empty($user) or $user['is_login'] == '0') {
+            return $this->withoutdata_res('Please login first', 505);
+        }
+
+        // Generate unique order ID
+        $order_id = "RPX_" . time() . "_" . rand(1000, 9999);
+
+        // Prepare Rupayex request parameters
+        $post_fields = [
+            'user_token' => RUPAYEX_API_TOKEN,
+            'amount' => $points,
+            'order_id' => $order_id,
+            'redirect_url' => SITE_URL . "succes.php",
+            'customer_mobile' => $user['mobile'],
+            'remark1' => $user['mobile']
+        ];
+
+        // Send server-to-server POST request to Rupayex
+        $ch = curl_init();
+        curl_setopt($ch, CURLOPT_URL, RUPAYEX_BASE_URL . "create-order");
+        curl_setopt($ch, CURLOPT_POST, true);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, [
+            'X-Api-Token: ' . RUPAYEX_API_TOKEN,
+            'Content-Type: application/x-www-form-urlencoded'
+        ]);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($post_fields));
+        curl_setopt($ch, CURLOPT_TIMEOUT, 15);
+        
+        $response = curl_exec($ch);
+        $http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        log_message('error', 'RUPAYEX CREATE ORDER REQUEST: ' . json_encode($post_fields));
+        log_message('error', 'RUPAYEX CREATE ORDER RESPONSE: ' . $response . ' (HTTP CODE: ' . $http_code . ')');
+
+        if ($response === FALSE) {
+            return $this->withoutdata_res('Unable to connect to payment gateway', 400);
+        }
+
+        $res_data = json_decode($response, true);
+        
+        $status = false;
+        if (isset($res_data['status'])) {
+            $status = ($res_data['status'] === true || strtolower($res_data['status']) === 'true');
+        }
+
+        if ($status) {
+            // Find payment URL in the response
+            $payment_url = '';
+            if (isset($res_data['payment_url'])) {
+                $payment_url = $res_data['payment_url'];
+            } elseif (isset($res_data['url'])) {
+                $payment_url = $res_data['url'];
+            } elseif (isset($res_data['checkout_url'])) {
+                $payment_url = $res_data['checkout_url'];
+            } elseif (isset($res_data['data']['payment_url'])) {
+                $payment_url = $res_data['data']['payment_url'];
+            } elseif (isset($res_data['data']['url'])) {
+                $payment_url = $res_data['data']['url'];
+            } elseif (isset($res_data['result']['payment_url'])) {
+                $payment_url = $res_data['result']['payment_url'];
+            }
+
+            if (empty($payment_url)) {
+                return $this->withoutdata_res('Payment URL not found in gateway response', 400);
+            }
+
+            // Save pending transaction to database
+            $this->UserTransModel->save([
+                'user_id' => $user['id'],
+                'points' => $points,
+                'trans_type' => 1, // deposit type
+                'trans_status' => 'PENDING',
+                'admin_status' => 'PENDING',
+                'trans_det' => $order_id,
+                'created_at' => date('Y-m-d H:i:s')
+            ]);
+
+            $this->response([
+                'payment_url' => $payment_url,
+                'order_id' => $order_id
+            ], 'Payment initiated successfully', '100');
+        } else {
+            $msg = $res_data['message'] ?? 'Gateway returned error while creating order';
+            return $this->withoutdata_res($msg, 400);
+        }
+    }
+
+    // Rupayex success webhook
+    public function rupayex_webhook()
+    {
+        $raw = file_get_contents("php://input");
+        $json = json_decode($raw, true);
+
+        if (!empty($json)) {
+            $data = $json;
+        } else {
+            $data = $_POST;
+        }
+
+        log_message('error', 'RUPAYEX WEBHOOK RAW: ' . $raw);
+        log_message('error', 'RUPAYEX WEBHOOK DATA: ' . json_encode($data));
+
+        if (empty($data)) {
+            echo "no data";
+            exit;
+        }
+
+        if (!isset($data['order_id']) || !isset($data['status'])) {
+            echo "invalid params";
+            exit;
+        }
+
+        $order_id = $data['order_id'];
+        $status = strtoupper($data['status']);
+
+        if ($status != "SUCCESS") {
+            echo "ignored status: " . $status;
+            exit;
+        }
+
+        $check = $this->UserTransModel->first([
+            'conditions' => ['trans_det' => $order_id]
+        ]);
+
+        if (!$check) {
+            echo "order not found";
+            exit;
+        }
+
+        if ($check['trans_status'] == 'SUCCESS') {
+            echo "already credited";
+            exit;
+        }
+
+        $user = $this->UsersModel->first([
+            'conditions' => ['id' => $check['user_id']]
+        ]);
+
+        if (!$user) {
+            echo "user not found";
+            exit;
+        }
+
+        $amount = $check['points'];
+        $utr = $data['utr'] ?? '';
+
+        $this->UsersModel->updateTable([
+            'available_points' => $user['available_points'] + $amount
+        ], ['id' => $user['id']]);
+
+        $this->UserTransModel->updateTable([
+            'trans_status' => 'SUCCESS',
+            'admin_status' => 'APPROVED',
+            'remark' => 'UTR: ' . $utr
+        ], ['id' => $check['id']]);
+
+        echo "success";
+        exit;
+    }
+
+    // Rupayex manual status polling verification
+    public function check_rupayex_payment_status()
+    {
+        $getHeaders = apache_request_headers();
+        if (!isset($getHeaders['token']) || empty($getHeaders['token'])) {
+            return $this->withoutdata_res('Please select token', 505);
+        }
+
+        if (!isset($_REQUEST['order_id']) || empty($_REQUEST['order_id'])) {
+            return $this->withoutdata_res('Please select order_id', 400);
+        }
+
+        $token = $getHeaders['token'];
+        $order_id = $_REQUEST['order_id'];
+
+        $whr_arr  = [
+            'conditions' => ['token' => $token]
+        ];
+        $user  = $this->UsersModel->first($whr_arr);
+        if (empty($user) or $user['is_login'] == '0') {
+            return $this->withoutdata_res('Please login first', 505);
+        }
+
+        $check = $this->UserTransModel->first([
+            'conditions' => ['trans_det' => $order_id, 'user_id' => $user['id']]
+        ]);
+
+        if (!$check) {
+            return $this->withoutdata_res('Order not found', 404);
+        }
+
+        if ($check['trans_status'] == 'SUCCESS') {
+            $data = [
+                'order_id' => $order_id,
+                'status' => 'SUCCESS',
+                'points' => $check['points']
+            ];
+            return $this->response($data, 'Payment is successful', '100');
+        }
+
+        $status_url = RUPAYEX_BASE_URL . "order-status?user_token=" . urlencode(RUPAYEX_API_TOKEN) . "&order_id=" . urlencode($order_id);
+
+        $ch = curl_init();
+        curl_setopt($ch, CURLOPT_URL, $status_url);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, [
+            'X-Api-Token: ' . RUPAYEX_API_TOKEN
+        ]);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 15);
+        $response = curl_exec($ch);
+        curl_close($ch);
+
+        log_message('error', 'RUPAYEX STATUS CHECK RESPONSE: ' . $response);
+
+        if ($response !== FALSE) {
+            $res_data = json_decode($response, true);
+            $pay_status = $res_data['payment_status'] ?? ($res_data['status'] ?? '');
+            
+            if (strtoupper($pay_status) == 'SUCCESS') {
+                $check_latest = $this->UserTransModel->first([
+                    'conditions' => ['id' => $check['id']]
+                ]);
+
+                if ($check_latest['trans_status'] != 'SUCCESS') {
+                    $amount = $check['points'];
+                    
+                    $this->UsersModel->updateTable([
+                        'available_points' => $user['available_points'] + $amount
+                    ], ['id' => $user['id']]);
+
+                    $utr = $res_data['utr'] ?? '';
+                    $this->UserTransModel->updateTable([
+                        'trans_status' => 'SUCCESS',
+                        'admin_status' => 'APPROVED',
+                        'remark' => 'Checked UTR: ' . $utr
+                    ], ['id' => $check['id']]);
+                }
+
+                $data = [
+                    'order_id' => $order_id,
+                    'status' => 'SUCCESS',
+                    'points' => $check['points']
+                ];
+                return $this->response($data, 'Payment completed successfully', '100');
+            }
+        }
+
+        $data = [
+            'order_id' => $order_id,
+            'status' => $check['trans_status'],
+            'points' => $check['points']
+        ];
+        return $this->response($data, 'Payment is ' . $check['trans_status'], '100');
+    }
+
     // Login with pin
     public function login_pin()
     {

@@ -127,6 +127,8 @@ public class WalletFragment extends Fragment {
     }
 
     public static void recall() {
-
+        if (coins != null && mContext != null) {
+            coins.setText(SharPrefClass.getCustomerCoins(mContext));
+        }
     }
 }

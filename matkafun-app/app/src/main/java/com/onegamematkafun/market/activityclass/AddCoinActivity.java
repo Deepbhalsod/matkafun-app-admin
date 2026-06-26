@@ -27,6 +27,7 @@ import com.google.android.material.textview.MaterialTextView;
 import com.kalyankuber.alpha.R;
 import com.onegamematkafun.market.apiclass.ApiClass;
 import com.onegamematkafun.market.responseclass.DataMain;
+import com.onegamematkafun.market.responseclass.DataRupayexInitiate;
 import com.onegamematkafun.market.shareprefclass.SharPrefClass;
 import com.onegamematkafun.market.shareprefclass.Utility;
 import com.onegamematkafun.market.shareprefclass.YourService;
@@ -323,7 +324,7 @@ public class AddCoinActivity extends AppCompatActivity implements PaymentStatusL
             return;
         }
         if (YourService.isOnline(this)) {
-            createOrderOnImb(mString);
+            createOrderOnRupayex(mString);
         } else
             Toast.makeText(this, getString(R.string.check_your_internet_connection), Toast.LENGTH_SHORT).show();
     }
@@ -359,113 +360,55 @@ public class AddCoinActivity extends AppCompatActivity implements PaymentStatusL
         }
     }
 
-    // ------------------- IMB: create order and start webview activity -------------------
-    private void createOrderOnImb(String amount) {
+    // ------------------- Rupayex: create order via Admin and start webview activity -------------------
+    private void createOrderOnRupayex(String amount) {
         mProgressBar.setVisibility(View.VISIBLE);
-        // create unique merchant order id
-        String merchantOrderId = "IMB_TXN" + System.currentTimeMillis();
-        // Run network on background thread
-        new Thread(() -> {
-            try {
-                String charset = "UTF-8";
-                StringBuilder postData = new StringBuilder();
-                postData.append(URLEncoder.encode("customer_mobile", charset)).append("=")
-                        .append(URLEncoder.encode(SharPrefClass.getRegistrationObject(this, SharPrefClass.KEY_PHONE_NUMBER), charset));
-                postData.append("&").append(URLEncoder.encode("user_token", charset)).append("=")
-                        .append(URLEncoder.encode(IMB_USER_TOKEN, charset));
-                postData.append("&").append(URLEncoder.encode("amount", charset)).append("=")
-                        .append(URLEncoder.encode(amount, charset));
-                postData.append("&").append(URLEncoder.encode("order_id", charset)).append("=")
-                        .append(URLEncoder.encode(merchantOrderId, charset));
-                // Set redirect_url; IMB requires a redirect. Use pay.imb.org.in or your own domain if available.
-                postData.append("&").append(URLEncoder.encode("redirect_url", charset)).append("=")
-                        .append(URLEncoder.encode("http://wonder1club.click/succes.php", charset));
-                // remark1: email; remark2: additional info
-                String email = "userapk@gmail.com";
-                postData.append("&").append(URLEncoder.encode("remark1", charset)).append("=")
-                        .append(URLEncoder.encode(email, charset));
-                postData.append("&remark2=").append(URLEncoder.encode(
-                        SharPrefClass.getRegistrationObject(this, SharPrefClass.KEY_PHONE_NUMBER),
-                        charset
-                ));
+        Call<DataRupayexInitiate> call = ApiClass.getClient().initiateRupayexPayment(SharPrefClass.getLoginInToken(this), amount);
+        call.enqueue(new Callback<DataRupayexInitiate>() {
+            @Override
+            public void onResponse(Call<DataRupayexInitiate> call, Response<DataRupayexInitiate> response) {
+                mProgressBar.setVisibility(View.GONE);
+                if (response.isSuccessful()) {
+                    DataRupayexInitiate resp = response.body();
+                    if (resp != null) {
+                        if ("505".equalsIgnoreCase(resp.getCode())) {
+                            SharPrefClass.setCleaninfo(AddCoinActivity.this);
+                            Toast.makeText(AddCoinActivity.this, resp.getMessage(), Toast.LENGTH_SHORT).show();
+                            Intent intent = new Intent(AddCoinActivity.this, SignInActivity.class);
+                            startActivity(intent);
+                            finish();
+                            return;
+                        }
 
-                byte[] postDataBytes = postData.toString().getBytes(charset);
+                        if ("success".equalsIgnoreCase(resp.getStatus()) && resp.getData() != null) {
+                            String paymentUrl = resp.getData().getPaymentUrl();
+                            String orderId = resp.getData().getOrderId();
 
-                URL url = new URL(IMB_CREATE_ORDER_URL);
-                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-                conn.setRequestMethod("POST");
-                conn.setDoOutput(true);
-                conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=" + charset);
-                conn.setRequestProperty("Accept", "application/json");
-                conn.setConnectTimeout(15000);
-                conn.setReadTimeout(15000);
-
-                try (OutputStream os = conn.getOutputStream()) {
-                    os.write(postDataBytes);
-                    os.flush();
-                }
-
-                int responseCode = conn.getResponseCode();
-                BufferedReader reader;
-                if (responseCode >= 200 && responseCode < 400) {
-                    reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
-                } else {
-                    reader = new BufferedReader(new InputStreamReader(conn.getErrorStream()));
-                }
-                StringBuilder response = new StringBuilder();
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    response.append(line);
-                }
-                reader.close();
-                conn.disconnect();
-
-                // parse response
-                org.json.JSONObject json = new org.json.JSONObject(response.toString());
-                boolean status = false;
-                if (json.has("status")) {
-                    Object sObj = json.get("status");
-                    if (sObj instanceof Boolean) status = (Boolean) sObj;
-                    else status = String.valueOf(sObj).equalsIgnoreCase("true");
-                }
-
-                if (status && json.has("result")) {
-                    org.json.JSONObject result = json.getJSONObject("result");
-                    String paymentUrl = result.optString("payment_url", null);
-                    String orderIdResp = result.optString("orderId", merchantOrderId);
-
-                    if (paymentUrl != null && paymentUrl.length() > 0) {
-                        final String fPaymentUrl = paymentUrl;
-                        final String fAmount = amount + ".0";
-                        final String fOrderId = merchantOrderId;
-                        runOnUiThread(() -> {
-                            mProgressBar.setVisibility(View.GONE);
-                            // start webview activity
-                            Intent intent = new Intent(AddCoinActivity.this, ImbPaymentActivity.class);
-                            intent.putExtra("payment_url", fPaymentUrl);
-                            intent.putExtra("amount", fAmount);
-                            intent.putExtra("order_id", fOrderId);
-                            startActivityForResult(intent, IMB_ACTIVITY_REQUEST);
-                        });
-                        return;
+                            if (paymentUrl != null && !paymentUrl.isEmpty()) {
+                                Intent intent = new Intent(AddCoinActivity.this, ImbPaymentActivity.class);
+                                intent.putExtra("payment_url", paymentUrl);
+                                intent.putExtra("amount", amount + ".0");
+                                intent.putExtra("order_id", orderId);
+                                startActivityForResult(intent, IMB_ACTIVITY_REQUEST);
+                                return;
+                            }
+                        }
+                        Toast.makeText(AddCoinActivity.this, resp.getMessage(), Toast.LENGTH_LONG).show();
+                    } else {
+                        Toast.makeText(AddCoinActivity.this, "Invalid server response", Toast.LENGTH_SHORT).show();
                     }
+                } else {
+                    Toast.makeText(AddCoinActivity.this, getString(R.string.response_error), Toast.LENGTH_SHORT).show();
                 }
-
-                // failure path
-                final String errMsg = json.optString("message", "IMB create order failed");
-                runOnUiThread(() -> {
-                    mProgressBar.setVisibility(View.GONE);
-                    Toast.makeText(AddCoinActivity.this, "IMB Create Order failed: " + errMsg, Toast.LENGTH_LONG).show();
-                });
-
-            } catch (Exception e) {
-                e.printStackTrace();
-                runOnUiThread(() -> {
-                    mProgressBar.setVisibility(View.GONE);
-                    Toast.makeText(AddCoinActivity.this, "IMB Create Order exception: " + e.getMessage(), Toast.LENGTH_LONG).show();
-                });
             }
-        }).start();
+
+            @Override
+            public void onFailure(Call<DataRupayexInitiate> call, Throwable t) {
+                mProgressBar.setVisibility(View.GONE);
+                Log.e(TAG, "Rupayex initiate failed", t);
+                Toast.makeText(AddCoinActivity.this, getString(R.string.on_api_failure), Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     // receive result from ImbPaymentActivity (webview)
@@ -474,29 +417,44 @@ public class AddCoinActivity extends AppCompatActivity implements PaymentStatusL
         super.onActivityResult(requestCode, resultCode, data);
 
         if (requestCode == IMB_ACTIVITY_REQUEST) {
-
             if (resultCode == RESULT_OK && data != null) {
-
                 boolean success = data.getBooleanExtra("success", false);
-
                 if (success) {
-
                     Toast.makeText(this, "Payment Successful 🎉", Toast.LENGTH_LONG).show();
-
-                    // ❗ webhook already credit kar raha hai
-                    // 👉 sirf wallet refresh kar
-
-                    new android.os.Handler().postDelayed(() -> {
-                        // call user_status API here
-                    }, 3000);
-
+                    refreshUserStatus();
                 } else {
                     Toast.makeText(this, "Payment Failed", Toast.LENGTH_SHORT).show();
                 }
-
             } else {
                 Toast.makeText(this, "Payment Cancelled", Toast.LENGTH_SHORT).show();
             }
         }
+    }
+
+    private void refreshUserStatus() {
+        mProgressBar.setVisibility(View.VISIBLE);
+        Call<com.onegamematkafun.market.responseclass.DataProfileStatus> call = ApiClass.getClient().Customer_status(SharPrefClass.getLoginInToken(this), "");
+        call.enqueue(new Callback<com.onegamematkafun.market.responseclass.DataProfileStatus>() {
+            @Override
+            public void onResponse(Call<com.onegamematkafun.market.responseclass.DataProfileStatus> call, Response<com.onegamematkafun.market.responseclass.DataProfileStatus> response) {
+                mProgressBar.setVisibility(View.GONE);
+                if (response.isSuccessful() && response.body() != null) {
+                    com.onegamematkafun.market.responseclass.DataProfileStatus dataProfileStatus = response.body();
+                    if (dataProfileStatus.getStatus().equalsIgnoreCase("success")) {
+                        SharPrefClass.setUserCoins(AddCoinActivity.this, dataProfileStatus.getData().getAvailablePoints());
+                        Toast.makeText(AddCoinActivity.this, "Points updated: " + dataProfileStatus.getData().getAvailablePoints(), Toast.LENGTH_LONG).show();
+                        finish();
+                        return;
+                    }
+                }
+                finish();
+            }
+
+            @Override
+            public void onFailure(Call<com.onegamematkafun.market.responseclass.DataProfileStatus> call, Throwable t) {
+                mProgressBar.setVisibility(View.GONE);
+                finish();
+            }
+        });
     }
 }
