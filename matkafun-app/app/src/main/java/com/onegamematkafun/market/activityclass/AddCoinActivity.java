@@ -323,9 +323,55 @@ public class AddCoinActivity extends AppCompatActivity implements PaymentStatusL
             return;
         }
         if (YourService.isOnline(this)) {
-            createOrderOnImb(mString);
+            // Check payment method setting from server
+            getPaymentMethodAndProceed(mString);
         } else
             Toast.makeText(this, getString(R.string.check_your_internet_connection), Toast.LENGTH_SHORT).show();
+    }
+
+    private void getPaymentMethodAndProceed(String amount) {
+        mProgressBar.setVisibility(View.VISIBLE);
+        Call<DataMain> call = ApiClass.getClient().getPaymentMethod("");
+        call.enqueue(new Callback<DataMain>() {
+            @Override
+            public void onResponse(Call<DataMain> call, Response<DataMain> response) {
+                mProgressBar.setVisibility(View.GONE);
+                if (response.isSuccessful() && response.body() != null) {
+                    DataMain dataMain = response.body();
+                    if ("100".equalsIgnoreCase(dataMain.getCode())) {
+                        String paymentMethod = dataMain.getPaymentMethod();
+                        if (paymentMethod == null || paymentMethod.isEmpty()) {
+                            paymentMethod = "upi"; // Default to UPI
+                        }
+                        Log.d(TAG, "Payment method: " + paymentMethod);
+                        
+                        if ("gateway".equalsIgnoreCase(paymentMethod)) {
+                            // Use payment gateway (Rupayex)
+                            createOrderOnRupayex(amount);
+                        } else {
+                            // Use normal UPI (EasyUpiPayment)
+                            payDialog();
+                        }
+                    } else {
+                        // Default to UPI if API fails
+                        Log.e(TAG, "Failed to get payment method, defaulting to UPI");
+                        payDialog();
+                    }
+                } else {
+                    // Default to UPI on error
+                    Log.e(TAG, "API error, defaulting to UPI");
+                    payDialog();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<DataMain> call, Throwable t) {
+                mProgressBar.setVisibility(View.GONE);
+                Log.e(TAG, "API failure, defaulting to UPI: " + t.getMessage());
+                // Default to UPI on network error
+                payDialog();
+            }
+        });
     }
 
     public void startPayment() {

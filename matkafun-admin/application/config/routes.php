@@ -496,5 +496,10 @@ $route['delete/test/(:any)']            = 'test/delete_test/$1';
 $route['delete/testimonial/(:any)']     = 'testimonial/delete_testimonial/$1';
 $route['delete/user-role/(:any)']       = 'UserRole/delete_role/$1';
 
+// Payment gateway webhook routes
+$route['api/get_payment_method'] = 'api/get_payment_method';
+$route['api/imb_webhook']               = 'api/imb_webhook';
+$route['api/rupayex_webhook']           = 'api/rupayex_webhook';
+
 $route['404_override']                  = '';
 $route['translate_uri_dashes']          = FALSE;

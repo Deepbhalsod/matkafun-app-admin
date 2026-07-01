@@ -107,6 +107,12 @@ public interface ApiInterface {
     );
 
     @FormUrlEncoded
+    @POST("api/get_payment_method")
+    Call<DataMain> getPaymentMethod(
+            @Field("string") String string
+    );
+
+    @FormUrlEncoded
     @POST(ApiUrls.for_pass_verify)
     Call<DataLogIN> forgotPassVerify(
             @Header("token") String token,

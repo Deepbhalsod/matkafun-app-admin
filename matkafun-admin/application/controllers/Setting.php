@@ -103,6 +103,12 @@ class Setting extends CI_Controller
 			], ['id' => 1]);
 		}
 
+		if ($this->input->post('addpaymentmethod')) {
+			$job = $this->AccountModel->updateTable([
+				'payment_method' => $this->input->post('payment_method')
+			], ['id' => 1]);
+		}
+
 
 		if ($this->input->post('addotherAccount')) {
 

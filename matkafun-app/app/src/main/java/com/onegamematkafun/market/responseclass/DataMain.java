@@ -2,6 +2,7 @@ package com.onegamematkafun.market.responseclass;
 
 import com.google.gson.annotations.Expose;
 import com.google.gson.annotations.SerializedName;
+import org.json.JSONObject;
 
 public class DataMain {
 
@@ -17,6 +18,14 @@ public class DataMain {
     @SerializedName("status")
     String status;
 
+    @Expose
+    @SerializedName("payment_method")
+    String paymentMethod;
+
+    @Expose
+    @SerializedName("data")
+    JSONObject data;
+
     public String getMessage() {
         return message;
     }
@@ -27,5 +36,13 @@ public class DataMain {
 
     public String getStatus() {
         return status;
+    }
+
+    public String getPaymentMethod() {
+        return paymentMethod;
+    }
+
+    public JSONObject getData() {
+        return data;
     }
 }

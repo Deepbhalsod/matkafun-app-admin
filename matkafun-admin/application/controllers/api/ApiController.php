@@ -862,6 +862,24 @@ class ApiController extends CI_Controller
         }
     }
 
+    public function get_payment_method()
+    {
+        $whracc  = [
+            'conditions' => ['id' => 1],
+            'fields' => ['payment_method']
+        ];
+        $accSetting = $this->AccountModel->first($whracc);
+        if (!empty($accSetting)) {
+            $payment_method = $accSetting['payment_method'] ?? 'upi'; // Default to UPI if not set
+            $data = ['payment_method' => $payment_method];
+            $code = '100';
+            $this->response($data, "Payment method found", $code);
+        } else {
+            $code = '400';
+            $this->withoutdata_res("Payment method not available", $code);
+        }
+    }
+
     // banner
     public function banners()
     {

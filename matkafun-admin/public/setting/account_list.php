@@ -116,6 +116,32 @@
         <div class="widget-content widget-content-area br-6">
             <div class="row">
                 <div class="col-md-6">
+                    <h4 class="text-black">Payment Method</h4>
+                    <form class="p-3" method="POST" enctype="multipart/form-data">
+                        <div class="row">
+                            <div class="col-md-12">
+                                <div class="form-group mb-4">
+                                    <label>Select Payment Method</label>
+                                    <select class="form-control" name="payment_method" id="payment_method"
+                                        title="Select payment method">
+                                        <option value="">Select</option>
+                                        <option value="upi" <?php if ($full_sangam_Data['payment_method'] == "upi") { ?> selected <?php } ?>>Normal UPI</option>
+                                        <option value="gateway" <?php if ($full_sangam_Data['payment_method'] == "gateway") { ?> selected <?php } ?>>Payment Gateway</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="col-md-12">
+                                <div class="form-group mb-6">
+                                    <button type="submit" name="addpaymentmethod" value="addpaymentmethod"
+                                        class="ml-xl-4 btn btn-primary mt-4">Submit</button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="col-md-6">
                     <h4 class="text-black">UPI Details</h4>
                     <form class="p-3" method="POST" enctype="multipart/form-data">
                         <div class="row">
