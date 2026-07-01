@@ -472,7 +472,6 @@ public class DashboardActivity extends AppCompatActivity {
             registerReceiver(myReceiver, mIntentFilter);
         }
         fetchNotificationCount();
-        checkUserStatusMethod();
     }
     
     private void fetchNotificationCount() {
@@ -558,7 +557,6 @@ private void checkUserStatusMethod() {
                         if (mMinWithdCoins != null) {
                             mMinWithdCoins.setText("Minimum withdrawal points are - " + dataProfileStatus.getData().getMinimumWithdraw());
                         }
-                        com.onegamematkafun.market.fragment.WalletFragment.recall();
                     }
 
                     // Check if the user is live

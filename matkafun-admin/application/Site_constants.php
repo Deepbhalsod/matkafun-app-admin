@@ -235,12 +235,7 @@ const ONESIGNAL_REST_API_KEY = 'os_v2_app_zdynnybnincbda6jauh5s7s6n7jaf66tsvgu6g
 const ONESIGNAL_API_URL = 'https://api.onesignal.com/notifications';
 // ═══════════════════════════════════════════════════════════════════
 
-// RUPAYEX GATEWAY CONFIG
-define('RUPAYEX_API_TOKEN', '9f6f3f0c809a5a071228a50e140e956e');
-define('RUPAYEX_BASE_URL', 'https://rupayex.net/api/');
-
 const Main_Chart = SITE_URL . "pages/game_chart/";
 const Starline_Chart = SITE_URL . "starline_game_rate";
 const GaliDesawar_Chart = SITE_URL . "gali_disawar_game_rate";
 /* End of file Site_constants.php */
-

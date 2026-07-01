@@ -14,7 +14,6 @@ import com.onegamematkafun.appm.appm.responseclass.DataStarlineWin;
 import com.onegamematkafun.appm.appm.responseclass.DataVerifyTransferCoin;
 import com.onegamematkafun.appm.appm.responseclass.DataProfileStatus;
 import com.onegamematkafun.appm.appm.responseclass.DataWin;
-import com.onegamematkafun.appm.appm.responseclass.DataRupayexInitiate;
 
 import retrofit2.Call;
 import retrofit2.http.Field;
@@ -184,20 +183,6 @@ public interface ApiInterface {
             @Field("points") String points,
             @Field("trans_status") String trans_status,
             @Field("trans_id") String trans_id
-    );
-
-    @FormUrlEncoded
-    @POST(ApiUrls.initiate_rupayex_payment)
-    Call<DataRupayexInitiate> initiateRupayexPayment(
-            @Header("token") String token,
-            @Field("points") String points
-    );
-
-    @FormUrlEncoded
-    @POST(ApiUrls.check_rupayex_payment_status)
-    Call<DataMain> checkRupayexPaymentStatus(
-            @Header("token") String token,
-            @Field("order_id") String order_id
     );
 
     @FormUrlEncoded
