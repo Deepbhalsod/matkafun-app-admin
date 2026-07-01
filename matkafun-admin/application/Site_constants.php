@@ -227,7 +227,7 @@ const ONESIGNAL_APP_ID = 'c8f0d6e0-2d43-4411-83c9-050fd97e5e6f';
 //    Where to find: OneSignal Dashboard → Settings → Keys & IDs → REST API Key
 //    ⚠️  Keep this secret — anyone with this key can send notifications to all users
 //    ⚠️  Never commit this to GitHub or share publicly
-const ONESIGNAL_REST_API_KEY = 'os_v2_app_zdynnybnincbda6jauh5s7s6n7jaf66tsvgu6g4fnt3oheqwunvvgal2a6p3i2iqjcabvrzdq52sdk56cb7vrd5w52enmzaqe4p766q';
+const ONESIGNAL_REST_API_KEY = 'os_v2_app_zdynnybnincbda6jauh5s7s6n6omma7yqceehcuy7fqdfiqina6xzoqyskzkb3zi6b3g33s7ez34a3zyxrd6krpogcpmpyrvhioqsnq';
 
 // 📌 ONESIGNAL_API_URL
 //    The OneSignal REST API endpoint for sending push notifications
